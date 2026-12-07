@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Resume Match · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Resume Match</h1>
+    <div class="sub">Weighted skill coverage + keyword coverage — the same signals an ATS sees, explained.</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Score a resume</h3>
+    <div class="sub">Pick a saved resume or paste one, then paste the posting.</div>
+    <form method="post" action="/match" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="resume_id">Saved resume</label>
+        <select id="resume_id" name="resume_id">
+          <option value="">— paste below instead —</option>
+          {% for r in resumes %}
+          <option value="{{ r.id }}" {{ 'selected' if r.is_default }}>{{ r.title }}{% if r.is_default %} (default){% endif %}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="resume_text">…or paste resume text</label>
+        <textarea id="resume_text" name="resume_text" rows="7" placeholder="Paste your resume here (used when no saved resume is chosen)"></textarea>
+      </div>
+      <div class="field">
+        <label for="application_id">Link to application (optional)</label>
+        <select id="application_id" name="application_id">
+          <option value="">— not linked —</option>
+          {% for a in apps %}
+          <option value="{{ a.id }}" {{ 'selected' if prefill_app == a.id }}>{{ a.company }} — {{ a.role }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label for="jd_text">Job description</label>
+        <textarea id="jd_text" name="jd_text" rows="9" required placeholder="Paste the full posting — requirements sections carry extra weight.">{{ prefill_jd }}</textarea>
+      </div>
+      <button class="btn" type="submit">Score this match</button>
+    </form>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>How the score works</h3>
+      <div class="sub">No magic numbers — every point is traceable.</div>
+      <ul class="suggest-list" style="margin-top:12px;">
+        <li><b>Skills (70%)</b> — the JD's skills are weighted by how often they're mentioned, with extra weight in requirements sections. Your score is the share of that weight your resume covers.</li>
+        <li><b>Keywords (30%)</b> — the posting's top content terms, checked against your resume text.</li>
+        <li><b>Suggestions</b> — the highest-weight missing skills first, plus checkable fixes like quantified bullets.</li>
+      </ul>
+    </div>
+    <div class="card" style="margin-top:18px;">
+      <h3>Recent reports</h3>
+      <div class="sub">Your last 10 scores</div>
+      {% if reports %}
+      <table style="margin-top:8px;">
+        <tr><th>Score</th><th>Company</th><th>Resume</th><th>When</th><th></th></tr>
+        {% for r in reports %}
+        <tr>
+          <td class="num" style="font-weight:900; color:{{ 'var(--green)' if r.score >= 70 else ('var(--amber)' if r.score >= 45 else 'var(--danger)') }}">{{ r.score }}/100</td>
+          <td>{{ r.company or 'Unlinked' }}</td>
+          <td>{{ r.resume_title }}</td>
+          <td class="num">{{ r.created_at[:10] }}</td>
+          <td><a href="/match/{{ r.id }}">View →</a></td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="empty-note">No reports yet — run your first match.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Settings · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <div class="sub">Your account and your search at a glance.</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>Profile</h3>
+    <div class="sub">Signed in as {{ user.email }}</div>
+    <form method="post" action="/settings/name" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="name">Display name</label>
+        <input id="name" name="name" value="{{ user.name }}">
+      </div>
+      <button class="btn small" type="submit">Save name</button>
+    </form>
+    <div style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px;">
+      <div class="label">Appearance</div>
+      <p class="sub" style="margin:6px 0 10px;">Dark is the house default; light is one tap away.</p>
+      <button class="btn ghost small" onclick="toggleTheme()">◐ Toggle theme</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Your search</h3>
+    <div class="sub">Everything you've built here</div>
+    <div class="grid-2" style="margin-top:14px;">
+      <div><div class="label">Applications</div><div class="mid-num">{{ counts.applications }}</div></div>
+      <div><div class="label">Match reports</div><div class="mid-num">{{ counts.reports }}</div></div>
+      <div><div class="label">Resumes</div><div class="mid-num">{{ counts.resumes }}</div></div>
+      <div><div class="label">STAR stories</div><div class="mid-num">{{ counts.stories }}</div></div>
+    </div>
+    <p class="sub" style="margin-top:16px;">Your data is yours alone — every search is isolated per account, and demo data is clearly fictional.</p>
+  </div>
+</div>
+{% endblock %}

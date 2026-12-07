@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Prep · {{ a.company }} · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Interview prep — {{ a.company }}</h1>
+    <div class="sub">{{ a.role }} · <span class="chip stage" style="background:{{ stage_colors[a.stage] }}">{{ stage_labels[a.stage] }}</span>
+      {% if rep %} · resume match <a href="/match/{{ rep.id }}">{{ rep.score }}/100</a>{% endif %}
+    </div>
+  </div>
+  <a class="btn ghost" href="/applications/{{ a.id }}">← Back to application</a>
+</div>
+
+<div class="detail-grid">
+  <div>
+    <div class="card">
+      <h3>Likely questions</h3>
+      <div class="sub">Generated from this posting's highest-weight skills</div>
+      <div style="margin-top:14px;">
+        {% for q in questions %}
+        <div class="q-card">
+          <span class="chip">{{ q.skill }}</span>
+          <div class="q" style="margin-top:8px;">{{ q.question }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if not a.jd_text %}
+      <p class="empty-note">Add the job description on the application page and these questions get specific to the role.</p>
+      {% endif %}
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Stories that fit this role</h3>
+      <div class="sub">From your STAR bank, matched to this JD's skills</div>
+      {% if relevant %}
+      {% for s in relevant %}
+      <div class="q-card" style="margin-top:12px;">
+        <div style="font-weight:900;">{{ s.title }}</div>
+        <div class="star-grid">
+          <div><div class="lab">Situation</div><p>{{ s.situation }}</p></div>
+          <div><div class="lab">Task</div><p>{{ s.task }}</p></div>
+          <div><div class="lab">Action</div><p>{{ s.action }}</p></div>
+          <div><div class="lab">Result</div><p>{{ s.result }}</p></div>
+        </div>
+        <div class="skill-chips" style="margin-top:10px;">
+          {% for t in s.skills.split(',') %}{% if t.strip() %}<span class="skill-chip">{{ t.strip() }}</span>{% endif %}{% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p class="empty-note">No stories tagged with this role's skills yet. <a href="/stories">Add one to your bank</a>.</p>
+      {% endif %}
+      {% if other %}
+      <div class="label" style="margin-top:18px;">Also in your bank</div>
+      <div style="margin-top:8px;">
+        {% for s in other %}<a class="chip grey" href="/stories" style="margin:0 6px 6px 0;">{{ s.title }}</a>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Prep checklist</h3>
+      <div class="sub">{{ checklist_done }} of {{ checklist|length }} done</div>
+      <div class="bar" style="margin-top:12px;"><i style="width:{{ (100 * checklist_done / (checklist|length or 1))|round }}%"></i></div>
+      <div style="margin-top:8px;">
+        {% for c in checklist %}
+        <div class="check-item">
+          <form method="post" action="/applications/{{ a.id }}/checklist/{{ c.id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="check-box {{ 'done' if c.done }}" type="submit" aria-label="Toggle">{{ '✓' if c.done }}</button>
+          </form>
+          <span class="{{ 'done-label' if c.done }}">{{ c.label }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Day-of reminders</h3>
+      <div class="sub">Small things that read as senior</div>
+      <ul class="suggest-list" style="margin-top:12px;">
+        <li>Answer with the result first, then the story — interviewers skim.</li>
+        <li>Have two questions ready that prove you read the posting closely.</li>
+        <li>End by asking what success looks like in the first 90 days.</li>
+        <li>Send the thank-you within 24 hours; reference one specific topic.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

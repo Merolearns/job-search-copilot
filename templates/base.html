@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Job Search Copilot{% endblock %}</title>
+<link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
+<link rel="preload" href="{{ url_for('static', filename='fonts/nunito-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+<script>const t=localStorage.getItem("jsc-theme");if(t)document.documentElement.dataset.theme=t;</script>
+</head>
+<body>
+{% if user %}
+<div class="layout">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">➤</div>
+      <div>
+        <div class="brand-name">Job Copilot</div>
+        <div class="brand-sub">Your search, commanded</div>
+      </div>
+    </div>
+    <nav class="nav">
+      {% set nav = [("Dashboard","/dashboard","◉"),("Pipeline","/pipeline","▦"),("Applications","/applications","☰"),("Resume Match","/match","◎"),("Resumes","/resumes","▤"),("Story Bank","/stories","✎"),("Settings","/settings","⚙")] %}
+      {% for name, path, ico in nav %}
+      <a href="{{ path }}" class="{{ 'active' if request.path == path or (path == '/applications' and request.path.startswith('/applications')) }}"><span class="ico">{{ ico }}</span>{{ name }}</a>
+      {% endfor %}
+    </nav>
+    <div class="sidebar-foot">
+      <div class="foot-stat">
+        <div class="label">Active applications</div>
+        <div class="value num">{{ sidebar_active }}</div>
+      </div>
+      <div class="foot-stat">
+        <div class="label">Follow-ups overdue</div>
+        <div class="value num {{ 'danger' if sidebar_overdue }}">{{ sidebar_overdue }}</div>
+      </div>
+      <div class="user-chip">
+        <div class="avatar">{{ user.name[0] }}</div>
+        <div>
+          <div class="who">{{ user.name }}</div>
+          <div class="role">{{ user.email }}</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button class="btn ghost small" onclick="toggleTheme()">◐ Theme</button>
+        <form method="post" action="/logout" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn ghost small" type="submit">Log out</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <div class="main">
+    <div class="topbar">
+      <div class="search-box" data-open-palette>
+        <span>⌕</span><span>Search applications, pages…</span><kbd>Ctrl K</kbd>
+      </div>
+      <a class="btn" href="/applications/new">＋ Add application</a>
+    </div>
+    <div class="content{% block content_class %}{% endblock %}">
+      {% for cat, msg in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+      {% block content %}{% endblock %}
+    </div>
+  </div>
+</div>
+<div class="palette-backdrop" id="palette">
+  <div class="palette">
+    <input type="text" placeholder="Search applications or pages…" autocomplete="off">
+    <div class="palette-results"></div>
+  </div>
+</div>
+{% else %}
+{% block auth %}{% endblock %}
+{% endif %}
+<script src="{{ url_for('static', filename='chart-umd.min.js') }}"></script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

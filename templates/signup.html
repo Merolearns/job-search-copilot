@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Sign up · Job Search Copilot{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand" style="padding:0 0 10px;">
+      <div class="brand-mark">➤</div>
+      <div>
+        <div class="brand-name">Job Copilot</div>
+        <div class="brand-sub">Your search, commanded</div>
+      </div>
+    </div>
+    <h1>Start your search</h1>
+    <p class="muted" style="font-weight:700;">Track every application, score your resume against every posting, and walk into interviews prepared.</p>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+    <form method="post" action="/signup">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="name">Your name</label>
+        <input id="name" type="text" name="name" required autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Password (8+ characters)</label>
+        <input id="password" type="password" name="password" required autocomplete="new-password">
+      </div>
+      <button class="btn" type="submit" style="width:100%; justify-content:center;">Create account</button>
+    </form>
+    <p class="muted" style="font-weight:700; text-align:center; margin-top:18px;">
+      Already have an account? <a href="/login">Log in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

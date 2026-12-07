@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Pipeline · Job Search Copilot{% endblock %}
+{% block content_class %} wide{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Pipeline</h1>
+    <div class="sub">{{ total }} application{{ 's' if total != 1 }} · move cards with the stage picker</div>
+  </div>
+  <a class="btn" href="/applications/new">＋ Add application</a>
+</div>
+
+{% macro app_card(a) %}
+<div class="app-card">
+  <a class="card-link" href="/applications/{{ a.id }}">
+    <div class="co">{{ a.company }}</div>
+    <div class="ro">{{ a.role }}</div>
+    <div class="meta">
+      {% if a.location %}<span class="chip grey">{{ a.location }}</span>{% endif %}
+      {% if a.salary_min or a.salary_max %}<span class="chip grey num">{{ a.salary_min|money_k }}{% if a.salary_max %}–{{ a.salary_max|money_k }}{% endif %}</span>{% endif %}
+      {% if a.fu_status == 'overdue' %}<span class="chip red">Follow-up overdue</span>
+      {% elif a.fu_status == 'due-soon' %}<span class="chip amber">Follow up soon</span>{% endif %}
+      {% if matches.get(a.id) is not none %}<span class="score-badge" style="color:{{ 'var(--green)' if matches[a.id] >= 70 else ('var(--amber)' if matches[a.id] >= 45 else 'var(--danger)') }}">{{ matches[a.id] }}/100</span>{% endif %}
+    </div>
+  </a>
+  <form class="move-row" method="post" action="/applications/{{ a.id }}/stage">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="next" value="pipeline">
+    <select name="stage" aria-label="Move stage">
+      {% for st in ["saved","applied","screening","interview","offer","rejected","withdrawn"] %}
+      <option value="{{ st }}" {{ 'selected' if st == a.stage }}>{{ stage_labels[st] }}</option>
+      {% endfor %}
+    </select>
+    <button class="btn ghost" type="submit">Move</button>
+  </form>
+</div>
+{% endmacro %}
+
+<div class="board">
+  {% for s in ["saved","applied","screening","interview","offer"] %}
+  <div class="lane">
+    <div class="lane-head">
+      <i class="dot" style="background:{{ stage_colors[s] }}"></i>
+      <span class="name">{{ stage_labels[s] }}</span>
+      <span class="count">{{ board[s]|length }}</span>
+    </div>
+    {% for a in board[s] %}{{ app_card(a) }}{% else %}
+    <div class="lane-empty">Nothing here yet</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+
+<h2 style="font-size:17px; font-weight:900; margin:26px 0 12px;">Closed</h2>
+<div class="board closed-board">
+  {% for s in ["rejected","withdrawn"] %}
+  <div class="lane">
+    <div class="lane-head">
+      <i class="dot" style="background:{{ stage_colors[s] }}"></i>
+      <span class="name">{{ stage_labels[s] }}</span>
+      <span class="count">{{ board[s]|length }}</span>
+    </div>
+    {% for a in board[s] %}{{ app_card(a) }}{% else %}
+    <div class="lane-empty">Nothing here yet</div>
+    {% endfor %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

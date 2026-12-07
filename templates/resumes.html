@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Resumes · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Resumes</h1>
+    <div class="sub">Saved versions the matcher can score against any posting.</div>
+  </div>
+  <a class="btn" href="/match">Score a resume</a>
+</div>
+
+<div class="grid-2">
+  <div>
+    {% for r in resumes %}
+    <div class="card" style="margin-bottom:18px;">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-weight:900; font-size:17px;">{{ r.title }}</span>
+        {% if r.is_default %}<span class="chip">Default</span>{% endif %}
+      </div>
+      <div class="sub">Saved {{ r.created_at[:10] }} · {{ r.body|length }} characters</div>
+      <div class="jd-box" style="margin-top:12px; max-height:220px;">{{ r.body[:900] }}{% if r.body|length > 900 %}…{% endif %}</div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        {% if not r.is_default %}
+        <form method="post" action="/resumes/{{ r.id }}/default">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn ghost small" type="submit">Make default</button>
+        </form>
+        {% endif %}
+        <form method="post" action="/resumes/{{ r.id }}/delete" onsubmit="return confirm('Delete this resume?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn danger-btn small" type="submit">Delete</button>
+        </form>
+      </div>
+    </div>
+    {% else %}
+    <div class="card"><p class="empty-note">No saved resumes yet — add your master resume on the right.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="align-self:start;">
+    <h3>Add a resume</h3>
+    <div class="sub">Plain text works best — the matcher reads skills and keywords, not formatting.</div>
+    <form method="post" action="/resumes" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label>Title</label><input name="title" required placeholder="Data Analyst — master resume"></div>
+      <div class="field"><label>Resume text</label><textarea name="body" rows="12" required placeholder="Paste your resume…"></textarea></div>
+      <label class="check-line" style="margin-bottom:14px;"><input type="checkbox" name="is_default" value="1"> Make this my default</label>
+      <button class="btn" type="submit">Save resume</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

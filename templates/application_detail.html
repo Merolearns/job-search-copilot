@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% block title %}{{ a.company }} · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ a.company }}</h1>
+    <div class="sub">{{ a.role }}{% if a.location %} · {{ a.location }}{% endif %}</div>
+  </div>
+  <div style="display:flex; gap:10px; flex-wrap:wrap;">
+    <a class="btn ghost" href="/match?app={{ a.id }}">Score resume</a>
+    <a class="btn" href="/applications/{{ a.id }}/prep">Interview prep</a>
+  </div>
+</div>
+
+<div class="detail-grid">
+  <div>
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap;">
+        <span class="chip stage" style="background:{{ stage_colors[a.stage] }}; font-size:13px; padding:4px 14px;">{{ stage_labels[a.stage] }}</span>
+        {% if a.fu_status == 'overdue' %}<span class="chip red">Follow-up overdue</span>
+        {% elif a.fu_status == 'due-soon' %}<span class="chip amber">Follow up soon</span>{% endif %}
+        <form method="post" action="/applications/{{ a.id }}/stage" style="margin-left:auto; display:flex; gap:6px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <select name="stage" style="width:auto; padding:7px 10px;" aria-label="Move stage">
+            {% for s in ["saved","applied","screening","interview","offer","rejected","withdrawn"] %}
+            <option value="{{ s }}" {{ 'selected' if s == a.stage }}>{{ stage_labels[s] }}</option>
+            {% endfor %}
+          </select>
+          <button class="btn small" type="submit">Move</button>
+        </form>
+      </div>
+      <dl class="kv" style="margin-top:18px;">
+        <dt>Applied</dt><dd class="num">{{ a.date_applied or 'Not yet' }}</dd>
+        <dt>Salary</dt><dd class="num">{% if a.salary_min or a.salary_max %}{{ a.salary_min|money_k }}{% if a.salary_max %} – {{ a.salary_max|money_k }}{% endif %}{% else %}Not listed{% endif %}</dd>
+        <dt>Source</dt><dd>{{ a.source or '—' }}</dd>
+        <dt>Posting</dt><dd>{% if a.job_url %}<a href="{{ a.job_url }}" target="_blank" rel="noopener">Open posting ↗</a>{% else %}—{% endif %}</dd>
+        <dt>Follow-up</dt><dd class="num">{{ a.next_follow_up or 'Not set' }}</dd>
+      </dl>
+      {% if a.notes %}
+      <div style="margin-top:14px;">
+        <div class="label">Notes</div>
+        <p style="font-weight:700; margin:6px 0 0;">{{ a.notes }}</p>
+      </div>
+      {% endif %}
+
+      <details class="edit-box">
+        <summary>Edit details</summary>
+        <form method="post" action="/applications/{{ a.id }}/edit" style="margin-top:14px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="form-row">
+            <div class="field"><label>Company</label><input name="company" value="{{ a.company }}" required></div>
+            <div class="field"><label>Role</label><input name="role" value="{{ a.role }}" required></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Location</label><input name="location" value="{{ a.location }}"></div>
+            <div class="field"><label>Source</label><input name="source" value="{{ a.source }}"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Salary min ($)</label><input name="salary_min" value="{{ a.salary_min or '' }}"></div>
+            <div class="field"><label>Salary max ($)</label><input name="salary_max" value="{{ a.salary_max or '' }}"></div>
+          </div>
+          <div class="form-row">
+            <div class="field"><label>Job URL</label><input name="job_url" value="{{ a.job_url }}"></div>
+            <div class="field"><label>Date applied</label><input type="date" name="date_applied" value="{{ a.date_applied or '' }}"></div>
+          </div>
+          <div class="field"><label>Notes</label><textarea name="notes" rows="2">{{ a.notes }}</textarea></div>
+          <div class="field"><label>Job description</label><textarea name="jd_text" rows="7">{{ a.jd_text }}</textarea></div>
+          <button class="btn small" type="submit">Save changes</button>
+        </form>
+      </details>
+    </div>
+
+    {% if a.jd_text %}
+    <div class="card" style="margin-top:18px;">
+      <h3>Job description</h3>
+      <div class="sub">Powers match scoring and prep questions</div>
+      <div class="jd-box" style="margin-top:12px;">{{ a.jd_text }}</div>
+    </div>
+    {% endif %}
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Resume match reports</h3>
+      <div class="sub">Scores against this posting</div>
+      {% if reports %}
+      <table style="margin-top:8px;">
+        <tr><th>Score</th><th>Resume</th><th>Skills</th><th>Keywords</th><th>When</th><th></th></tr>
+        {% for r in reports %}
+        <tr>
+          <td class="num" style="font-weight:900; font-size:17px; color:{{ 'var(--green)' if r.score >= 70 else ('var(--amber)' if r.score >= 45 else 'var(--danger)') }}">{{ r.score }}/100</td>
+          <td>{{ r.resume_title }}</td>
+          <td class="num">{{ (r.skill_score * 100)|round }}%</td>
+          <td class="num">{{ (r.keyword_coverage * 100)|round }}%</td>
+          <td class="num">{{ r.created_at[:10] }}</td>
+          <td><a href="/match/{{ r.id }}">View →</a></td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <p class="empty-note">No report yet. <a href="/match?app={{ a.id }}">Score your resume against this posting</a>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <h3>Follow-up</h3>
+      <div class="sub">When to nudge them next</div>
+      <form method="post" action="/applications/{{ a.id }}/follow-up" style="margin-top:12px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="field">
+          <label for="fu">Next follow-up date</label>
+          <input id="fu" type="date" name="next_follow_up" value="{{ a.next_follow_up or '' }}">
+        </div>
+        <button class="btn small" type="submit">Save</button>
+      </form>
+      <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+        <div class="label">Prep progress</div>
+        <div class="bar" style="margin-top:8px;"><i style="width:{{ (100 * checklist_done / (checklist|length or 1))|round }}%"></i></div>
+        <div class="sub" style="margin-top:6px;">{{ checklist_done }} of {{ checklist|length }} checklist items done · <a href="/applications/{{ a.id }}/prep">Open prep</a></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Timeline</h3>
+      <div class="sub">Every move, logged</div>
+      <form method="post" action="/applications/{{ a.id }}/note" style="display:flex; gap:8px; margin:14px 0;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <input type="text" name="note" placeholder="Add a note — recruiter call, referral, anything…" required>
+        <button class="btn small" type="submit">Add</button>
+      </form>
+      <div class="timeline">
+        {% for t in timeline %}
+        <div class="tl-item">
+          <div class="when">{{ t.created_at[:10] }} · {{ t.kind.replace('_',' ') }}</div>
+          <div class="what">{{ t.detail }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:18px;">
+      <h3>Danger zone</h3>
+      <div class="sub">Remove this application and its timeline</div>
+      <form method="post" action="/applications/{{ a.id }}/delete" style="margin-top:12px;" onsubmit="return confirm('Delete {{ a.company }} and its timeline?')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn danger-btn small" type="submit">Delete application</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

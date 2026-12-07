@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Match report · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Match report{% if rep.company %} — {{ rep.company }}{% endif %}</h1>
+    <div class="sub">{{ rep.resume_title }} · scored {{ rep.created_at[:10] }}</div>
+  </div>
+  <div style="display:flex; gap:10px;">
+    <a class="btn ghost" href="/match">New match</a>
+    {% if rep.application_id %}<a class="btn" href="/applications/{{ rep.application_id }}">Open application</a>{% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="gauge-wrap">
+      {% set circ = 2 * 3.14159 * 74 %}
+      {% set color = 'var(--green)' if rep.score >= 70 else ('var(--amber)' if rep.score >= 45 else 'var(--danger)') %}
+      <div class="gauge">
+        <svg width="170" height="170" viewBox="0 0 170 170">
+          <circle cx="85" cy="85" r="74" fill="none" stroke="var(--panel-2)" stroke-width="13"/>
+          <circle cx="85" cy="85" r="74" fill="none" stroke="{{ color }}" stroke-width="13"
+                  stroke-linecap="round" stroke-dasharray="{{ circ }}"
+                  stroke-dashoffset="{{ circ * (1 - rep.score / 100) }}"/>
+        </svg>
+        <div class="center">
+          <div>
+            <div class="score" style="color:{{ color }};">{{ rep.score }}</div>
+            <div class="of">out of 100</div>
+          </div>
+        </div>
+      </div>
+      <div style="flex:1; min-width:220px;">
+        <div class="label">Skill coverage</div>
+        <div class="bar {{ 'good' if rep.skill_score >= 0.7 else ('mid' if rep.skill_score >= 0.45 else 'low') }}" style="margin:8px 0 4px;"><i style="width:{{ (rep.skill_score * 100)|round }}%"></i></div>
+        <div class="sub">{{ (rep.skill_score * 100)|round }}% of the JD's weighted skills are on your resume</div>
+        <div class="label" style="margin-top:16px;">Keyword coverage</div>
+        <div class="bar {{ 'good' if rep.keyword_coverage >= 0.7 else ('mid' if rep.keyword_coverage >= 0.45 else 'low') }}" style="margin:8px 0 4px;"><i style="width:{{ (rep.keyword_coverage * 100)|round }}%"></i></div>
+        <div class="sub">{{ (rep.keyword_coverage * 100)|round }}% of the posting's top terms appear in your resume</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>What to fix first</h3>
+    <div class="sub">Highest-impact changes, in order</div>
+    <ul class="suggest-list" style="margin-top:12px;">
+      {% for s in suggestions %}<li>{{ s }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:18px;">
+  <div class="card">
+    <h3>Matched skills</h3>
+    <div class="sub">{{ matched|length }} skills the JD wants that you already show</div>
+    <div class="skill-chips" style="margin-top:14px;">
+      {% for m in matched %}
+      <span class="skill-chip hit">{{ m.skill }} <span class="w">×{{ m.jd_mentions }} in JD</span></span>
+      {% else %}
+      <span class="muted" style="font-weight:700;">No JD skills found on this resume yet.</span>
+      {% endfor %}
+    </div>
+    <h3 style="margin-top:22px;">Missing skills</h3>
+    <div class="sub">{{ missing|length }} skills to add or evidence</div>
+    <div class="skill-chips" style="margin-top:14px;">
+      {% for m in missing %}
+      <span class="skill-chip miss">{{ m.skill }} <span class="w">×{{ m.jd_mentions }} in JD</span></span>
+      {% else %}
+      <span class="muted" style="font-weight:700;">Nothing missing — every JD skill is covered.</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Keyword check</h3>
+    <div class="sub">The posting's top terms vs. your resume</div>
+    <div class="kw-grid" style="margin-top:14px;">
+      {% for k in keywords %}
+      <span class="skill-chip {{ 'hit' if k.covered else 'miss' }}">{{ k.term }}</span>
+      {% endfor %}
+    </div>
+    <h3 style="margin-top:22px;">Job description excerpt</h3>
+    <div class="jd-box" style="margin-top:10px;">{{ rep.jd_excerpt }}…</div>
+  </div>
+</div>
+{% endblock %}

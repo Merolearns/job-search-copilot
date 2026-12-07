@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Applications · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Applications</h1>
+    <div class="sub">{{ apps|length }} shown{% if stage %} · {{ stage_labels[stage] }}{% endif %}{% if q %} · “{{ q }}”{% endif %}</div>
+  </div>
+  <a class="btn" href="/applications/new">＋ Add application</a>
+</div>
+
+<div class="filter-row">
+  <a href="/applications" class="{{ 'active' if not stage }}">All</a>
+  {% for s in ["saved","applied","screening","interview","offer","rejected","withdrawn"] %}
+  <a href="/applications?stage={{ s }}" class="{{ 'active' if stage == s }}">{{ stage_labels[s] }}</a>
+  {% endfor %}
+</div>
+
+<form method="get" action="/applications" style="display:flex; gap:10px; margin-bottom:16px; max-width:520px;">
+  {% if stage %}<input type="hidden" name="stage" value="{{ stage }}">{% endif %}
+  <input type="text" name="q" value="{{ q }}" placeholder="Search company or role…">
+  <button class="btn ghost" type="submit">Search</button>
+</form>
+
+<div class="card">
+  {% if apps %}
+  <table>
+    <tr><th>Company</th><th>Stage</th><th>Applied</th><th>Follow-up</th><th>Match</th><th></th></tr>
+    {% for a in apps %}
+    <tr>
+      <td>
+        <a href="/applications/{{ a.id }}" style="font-weight:900;">{{ a.company }}</a><br>
+        <span class="muted" style="font-size:12.5px;">{{ a.role }}{% if a.location %} · {{ a.location }}{% endif %}</span>
+      </td>
+      <td><span class="chip stage" style="background:{{ stage_colors[a.stage] }}">{{ stage_labels[a.stage] }}</span></td>
+      <td class="num">{{ a.date_applied or '—' }}</td>
+      <td>
+        {% if a.fu_status == 'overdue' %}<span class="chip red">{{ a.next_follow_up }}</span>
+        {% elif a.fu_status == 'due-soon' %}<span class="chip amber">{{ a.next_follow_up }}</span>
+        {% elif a.next_follow_up %}<span class="num">{{ a.next_follow_up }}</span>
+        {% else %}<span class="muted">—</span>{% endif %}
+      </td>
+      <td>{% if matches.get(a.id) is not none %}<a href="/applications/{{ a.id }}" class="num" style="font-weight:900; color:{{ 'var(--green)' if matches[a.id] >= 70 else ('var(--amber)' if matches[a.id] >= 45 else 'var(--danger)') }}">{{ matches[a.id] }}/100</a>{% else %}<a href="/match?app={{ a.id }}">Score it</a>{% endif %}</td>
+      <td><a class="btn ghost small" href="/applications/{{ a.id }}/prep">Prep</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <p class="empty-note">No applications match. <a href="/applications/new">Add one</a> to get started.</p>
+  {% endif %}
+</div>
+{% endblock %}

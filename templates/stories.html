@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Story Bank · Job Search Copilot{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>STAR Story Bank</h1>
+    <div class="sub">Your best interview answers, tagged by skill so prep pages can surface them.</div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <div>
+    {% for s in stories %}
+    <div class="card" style="margin-bottom:18px;">
+      <div style="font-weight:900; font-size:17px;">{{ s.title }}</div>
+      <div class="star-grid">
+        <div><div class="lab">Situation</div><p>{{ s.situation }}</p></div>
+        <div><div class="lab">Task</div><p>{{ s.task }}</p></div>
+        <div><div class="lab">Action</div><p>{{ s.action }}</p></div>
+        <div><div class="lab">Result</div><p>{{ s.result }}</p></div>
+      </div>
+      <div class="skill-chips" style="margin-top:12px;">
+        {% for t in s.skills.split(',') %}{% if t.strip() %}<span class="skill-chip">{{ t.strip() }}</span>{% endif %}{% endfor %}
+      </div>
+      <details class="edit-box">
+        <summary>Edit story</summary>
+        <form method="post" action="/stories/{{ s.id }}/edit" style="margin-top:12px;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <div class="field"><label>Title</label><input name="title" value="{{ s.title }}" required></div>
+          <div class="field"><label>Situation</label><textarea name="situation" rows="2">{{ s.situation }}</textarea></div>
+          <div class="field"><label>Task</label><textarea name="task" rows="2">{{ s.task }}</textarea></div>
+          <div class="field"><label>Action</label><textarea name="action" rows="2">{{ s.action }}</textarea></div>
+          <div class="field"><label>Result</label><textarea name="result" rows="2">{{ s.result }}</textarea></div>
+          <div class="field"><label>Skills (comma-separated)</label><input name="skills" value="{{ s.skills }}"></div>
+          <button class="btn small" type="submit">Save</button>
+        </form>
+        <form method="post" action="/stories/{{ s.id }}/delete" style="margin-top:10px;" onsubmit="return confirm('Delete this story?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <button class="btn danger-btn small" type="submit">Delete story</button>
+        </form>
+      </details>
+    </div>
+    {% else %}
+    <div class="card"><p class="empty-note">Your bank is empty — add your first story on the right.</p></div>
+    {% endfor %}
+  </div>
+
+  <div class="card" style="align-self:start;">
+    <h3>Add a story</h3>
+    <div class="sub">Situation · Task · Action · Result — end on a number when you can.</div>
+    <form method="post" action="/stories" style="margin-top:14px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label>Title</label><input name="title" required placeholder="Caught the duplicate shipments"></div>
+      <div class="field"><label>Situation</label><textarea name="situation" rows="2" placeholder="What was happening?"></textarea></div>
+      <div class="field"><label>Task</label><textarea name="task" rows="2" placeholder="What was yours to do?"></textarea></div>
+      <div class="field"><label>Action</label><textarea name="action" rows="3" placeholder="What did you actually do?"></textarea></div>
+      <div class="field"><label>Result</label><textarea name="result" rows="2" placeholder="What changed — with a number?"></textarea></div>
+      <div class="field"><label>Skills (comma-separated)</label><input name="skills" placeholder="SQL, data quality, stakeholder communication"></div>
+      <button class="btn" type="submit">Add to bank</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

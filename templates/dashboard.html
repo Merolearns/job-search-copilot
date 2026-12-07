@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Job Search Copilot{% endblock %}
+{% block content %}
+<h1 class="greet">{{ greeting }}, {{ first_name }}</h1>
+<p class="greet-sub">
+  {% if upcoming %}<b>{{ upcoming|length }} follow-up{{ 's' if upcoming|length != 1 }}</b> need{{ 's' if upcoming|length == 1 }} attention ·
+  {% endif %}{{ active }} active application{{ 's' if active != 1 }} in flight
+</p>
+
+<div class="grid-4" style="margin-top:22px;">
+  <div class="card">
+    <div class="label">Applications</div>
+    <div class="big-num"><span data-countup="{{ total }}">0</span></div>
+    <div class="sub">{{ active }} active right now</div>
+  </div>
+  <div class="card">
+    <div class="label">Response rate</div>
+    <div class="big-num"><span data-countup="{{ response_rate }}" data-suffix="%">0%</span></div>
+    <div class="sub">of applications heard back</div>
+  </div>
+  <div class="card">
+    <div class="label">Interviews</div>
+    <div class="big-num"><span data-countup="{{ interviews }}">0</span></div>
+    <div class="sub">reached interview stage</div>
+  </div>
+  <div class="card">
+    <div class="label">Offers</div>
+    <div class="big-num" style="color:var(--green);"><span data-countup="{{ offers }}">0</span></div>
+    <div class="sub">{{ 'in hand — congratulations' if offers else 'keep pushing' }}</div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:18px;">
+  <div class="card">
+    <h3>Pipeline funnel</h3>
+    <div class="sub">Where every application stands</div>
+    <div style="margin-top:16px;">
+      {% set maxf = funnel.values()|max or 1 %}
+      {% for s in ["saved","applied","screening","interview","offer","rejected","withdrawn"] %}
+      <div class="hbar-row">
+        <span><i class="dot" style="background:{{ stage_colors[s] }}"></i>{{ stage_labels[s] }}</span>
+        <div class="hbar-track"><div class="hbar-cur" style="width:{{ (100 * funnel[s] / maxf)|round }}%; background:{{ stage_colors[s] }};"></div></div>
+        <span class="num" style="text-align:right;">{{ funnel[s] }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    <a class="btn ghost small" href="/pipeline" style="margin-top:14px;">Open the board →</a>
+  </div>
+  <div class="card">
+    <h3>Applications per week</h3>
+    <div class="sub">Last 8 weeks of momentum</div>
+    <div style="margin-top:14px;"><canvas class="chart" id="weekChart" height="190"></canvas></div>
+  </div>
+</div>
+
+<div class="grid-2" style="margin-top:18px;">
+  <div class="card">
+    <h3>Follow-ups</h3>
+    <div class="sub">Overdue and due in the next 3 days</div>
+    {% if upcoming %}
+    <table>
+      <tr><th>Company</th><th>Stage</th><th>Due</th><th></th></tr>
+      {% for a in upcoming %}
+      <tr>
+        <td><a href="/applications/{{ a.id }}">{{ a.company }}</a><br><span class="muted" style="font-size:12.5px;">{{ a.role }}</span></td>
+        <td><span class="chip stage" style="background:{{ stage_colors[a.stage] }}">{{ stage_labels[a.stage] }}</span></td>
+        <td class="num">{{ a.next_follow_up }}</td>
+        <td>{% if a.fu_status == 'overdue' %}<span class="chip red">Overdue</span>{% else %}<span class="chip amber">Due soon</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <p class="empty-note">Nothing overdue. Set a follow-up date on any application and it will show up here.</p>
+    {% endif %}
+  </div>
+  <div class="card">
+    <h3>Recent activity</h3>
+    <div class="sub">Latest moves across your search</div>
+    {% if recent %}
+    <div class="timeline" style="margin-top:10px;">
+      {% for r in recent %}
+      <div class="tl-item">
+        <div class="when">{{ r.created_at[:10] }}</div>
+        <div class="what"><a href="/applications/{{ r.app_id }}">{{ r.company }}</a> · {{ r.detail }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="empty-note">No activity yet — add your first application.</p>
+    {% endif %}
+    {% if best_match %}
+    <div style="margin-top:16px; border-top:1px solid var(--border); padding-top:14px;">
+      <div class="label">Best resume match</div>
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span class="mid-num" style="color:var(--green);">{{ best_match.score }}/100</span>
+        <a href="/match/{{ best_match.id }}">{{ best_match.company or 'Unlinked report' }}</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const weeks = {{ weeks|tojson }};
+  const cs = getComputedStyle(document.documentElement);
+  const accent = cs.getPropertyValue("--accent").trim();
+  const muted = cs.getPropertyValue("--muted").trim();
+  const grid = cs.getPropertyValue("--border").trim();
+  const ctx = document.getElementById("weekChart");
+  if (!ctx) return;
+  const chart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels: weeks.map(w => w.label),
+      datasets: [{
+        label: "Applications",
+        data: weeks.map(w => w.count),
+        backgroundColor: accent,
+        borderRadius: 7,
+        maxBarThickness: 34,
+      }]
+    },
+    options: {
+      animation: { duration: 900, easing: "easeOutCubic" },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: muted, font: { family: "Nunito", weight: "700" } }, grid: { display: false } },
+        y: { beginAtZero: true, ticks: { color: muted, stepSize: 1, font: { family: "Nunito", weight: "700" } }, grid: { color: grid } }
+      }
+    }
+  });
+  window.__jscCharts = [chart];
+})();
+</script>
+{% endblock %}

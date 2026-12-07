@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Log in · Job Search Copilot{% endblock %}
+{% block auth %}
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="brand" style="padding:0 0 10px;">
+      <div class="brand-mark">➤</div>
+      <div>
+        <div class="brand-name">Job Copilot</div>
+        <div class="brand-sub">Your search, commanded</div>
+      </div>
+    </div>
+    <h1>Welcome back</h1>
+    <p class="muted" style="font-weight:700;">Your pipeline, matches, and prep — right where you left them.</p>
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}
+    <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+    <form method="post" action="/login">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field">
+        <label for="email">Email</label>
+        <input id="email" type="email" name="email" required autocomplete="email">
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" required autocomplete="current-password">
+      </div>
+      <button class="btn" type="submit" style="width:100%; justify-content:center;">Log in</button>
+    </form>
+    <form method="post" action="/demo" style="margin-top:12px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="btn ghost" type="submit" style="width:100%; justify-content:center;">Explore the demo search</button>
+    </form>
+    <p class="muted" style="font-weight:700; text-align:center; margin-top:18px;">
+      New here? <a href="/signup">Create an account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
