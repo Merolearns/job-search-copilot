@@ -1,0 +1,24 @@
+name: deploy
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync repo to the VPS at this SHA
+        run: |
+          if [ -d /srv/job-search-copilot/repo/.git ]; then git -C /srv/job-search-copilot/repo fetch -q origin && git -C /srv/job-search-copilot/repo checkout -q ${{ github.sha }}; else git clone -q https://github.com/Merolearns/job-search-copilot.git /srv/job-search-copilot/repo && git -C /srv/job-search-copilot/repo checkout -q ${{ github.sha }}; fi
+          git -C /srv/job-search-copilot/repo rev-parse HEAD
+
+      - name: Copy compose file, run the VPS deploy script
+        run: |
+          cp deploy/docker-compose.yml /srv/job-search-copilot/docker-compose.yml
+          bash /srv/job-search-copilot/repo/deploy/deploy-remote.sh ${{ github.sha }}
