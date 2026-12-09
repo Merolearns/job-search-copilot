@@ -62,10 +62,23 @@ fictional; your account's data is isolated from everyone else's.
 python -m pytest tests/
 ```
 
-13 tests: auth, per-user isolation, application CRUD, stage
+15 tests: auth, per-user isolation, application CRUD, stage
 transitions with timeline logging, follow-up overdue logic, the
 matcher on a known fixture (exact matched/missing skills), story CRUD,
-and the search API.
+the search API, and deployment config (env DB path, health endpoint).
+
+## Deployment
+
+A Docker Compose package lives in `deploy/` (own container, memory
+limit, SQLite on a named volume, generated session secret, health
+check, and a smoke test that logs in as the demo user). The database
+path comes from `JOB_COPILOT_DB` and the session secret from
+`JOB_COPILOT_SECRET`, so the same image runs anywhere:
+
+```bash
+docker build -t job-search-copilot .
+docker run -p 5006:5006 -e JOB_COPILOT_SECRET=change-me job-search-copilot
+```
 
 ## Design notes
 

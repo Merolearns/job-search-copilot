@@ -1,4 +1,5 @@
 __pycache__/
 *.pyc
-job_search_copilot.db
+*.db
+.env
 .pytest_cache/

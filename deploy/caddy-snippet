@@ -1,0 +1,6 @@
+# One-time manual append to the VPS Caddyfile (SLATE side), mirroring
+# family-budget's route. Reload Caddy after appending.
+
+job-search-copilot.40.160.149.104.nip.io {
+    reverse_proxy job-search-copilot:5006
+}
