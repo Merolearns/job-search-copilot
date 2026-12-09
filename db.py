@@ -4,10 +4,15 @@ One user's search is fully isolated from every other's: every row that
 belongs to a search carries user_id, and applications own their
 timeline, match reports, and prep checklist.
 """
+import os
 import sqlite3
 from pathlib import Path
 
-DB_PATH = Path(__file__).with_name("job_search_copilot.db")
+# JOB_COPILOT_DB points at a persistent volume in deployment; locally the
+# database sits next to the code.
+DB_PATH = Path(os.environ.get(
+    "JOB_COPILOT_DB",
+    Path(__file__).with_name("job_search_copilot.db")))
 
 STAGES = ["saved", "applied", "screening", "interview", "offer",
           "rejected", "withdrawn"]
