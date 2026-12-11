@@ -111,12 +111,18 @@ SECTION_BOOST_HEADERS = ("requirement", "qualification", "must have",
                          "experience", "responsibilities")
 
 
-def _alias_pattern(alias):
-    # Word-boundary match that still allows symbols inside aliases (c++, ci/cd).
-    return re.compile(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])")
+def _skill_pattern(aliases):
+    # One pattern per skill, longest alias first, so a phrase like
+    # "Apache Spark" matches once instead of hitting both the
+    # "apache spark" and "spark" aliases. The lookarounds act as word
+    # boundaries that still allow symbols inside aliases (c++, ci/cd).
+    ordered = sorted(aliases, key=len, reverse=True)
+    return re.compile(r"(?<![a-z0-9])(?:"
+                      + "|".join(re.escape(a) for a in ordered)
+                      + r")(?![a-z0-9])")
 
 
-_PATTERNS = {name: [_alias_pattern(a) for a in aliases]
+_PATTERNS = {name: _skill_pattern(aliases)
              for name, (_cat, aliases) in SKILLS.items()}
 
 
@@ -124,8 +130,8 @@ def extract_skills(text):
     """Return {canonical skill: mention count} found in text."""
     low = " " + (text or "").lower() + " "
     found = {}
-    for name, pats in _PATTERNS.items():
-        count = sum(len(p.findall(low)) for p in pats)
+    for name, pat in _PATTERNS.items():
+        count = len(pat.findall(low))
         if count:
             found[name] = count
     return found

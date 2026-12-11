@@ -193,6 +193,19 @@ def test_matcher_perfect_and_empty():
     assert any("Quantify" in s for s in empty["suggestions"])
 
 
+@pytest.mark.parametrize("text,skill", [
+    ("Apache Spark", "Spark"),
+    ("Apache Airflow", "Airflow"),
+    ("Microsoft Azure", "Azure"),
+    ("REST APIs", "REST APIs"),
+])
+def test_overlapping_aliases_count_once(text, skill):
+    # "Apache Spark" matches both the "apache spark" and "spark"
+    # aliases; one mention must count once, not twice.
+    assert matcher.extract_skills(text) == {skill: 1}
+    assert matcher.extract_skills(f"{text} and {text}")[skill] == 2
+
+
 def test_matcher_questions():
     qs = matcher.likely_questions(FIXTURE_JD)
     assert 1 <= len(qs) <= 6
